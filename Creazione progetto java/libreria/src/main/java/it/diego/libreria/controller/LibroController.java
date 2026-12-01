@@ -1,12 +1,16 @@
 package it.diego.libreria.controller;
 
 import it.diego.libreria.service.LibroService;
-import org.springframework.web.bind.annotation.RestController;
-import it.diego.libreria.entity.Libro;
+import it.diego.libreria.dto.LibroRequestDTO;
+import it.diego.libreria.dto.LibroResponseDTO;
+
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
@@ -24,15 +28,24 @@ public class LibroController {
         this.libroService = libroService;
     }
 
-    // Gestisce la richiesta GET per recuperare tutti i libri.
+    // Gestisce la richiesta GET per recuperare tutti i libri e restituirli come DTO.
     @GetMapping
-    public ResponseEntity<List<Libro>> getAllLibri() {
+    public ResponseEntity<List<LibroResponseDTO>> getAllLibri() {
         return ResponseEntity.ok(libroService.getAllLibri());
     }
 
-    // Recupera un singolo libro tramite il suo ID.
+    // Recupera un singolo libro tramite il suo ID e restituisce il relativo DTO.
     @GetMapping("/{id}")
-    public ResponseEntity<Libro> getLibroById(@PathVariable Integer id) {
+    public ResponseEntity<LibroResponseDTO> getLibroById(@PathVariable Integer id) {
         return ResponseEntity.ok(libroService.getLibroById(id));
+    }
+
+    // Gestisce la richiesta POST per inserire un nuovo libro.
+    @PostMapping
+    public ResponseEntity<LibroResponseDTO> creaLibro(
+            @RequestBody LibroRequestDTO libroRequestDTO) {
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(libroService.creaLibro(libroRequestDTO));
     }
 }

@@ -35,18 +35,18 @@ public class LibroService {
         return libriDTO;
     }
 
-// Recupera un singolo libro tramite il suo ID e lo converte in DTO.
-public LibroResponseDTO getLibroById(Integer id) {
+    // Recupera un singolo libro tramite il suo ID e lo converte in DTO.
+    public LibroResponseDTO getLibroById(Integer id) {
 
-    // Cerca il libro tramite il suo ID.
-    Optional<Libro> libro = libroRepository.findById(id);
+        // Cerca il libro tramite il suo ID.
+        Optional<Libro> libro = libroRepository.findById(id);
 
-    if (libro.isPresent()) {
-        return convertiInDTO(libro.get());
-    } else {
-        throw new LibroNonTrovatoException("Libro non trovato");
+        if (libro.isPresent()) {
+            return convertiInDTO(libro.get());
+        } else {
+            throw new LibroNonTrovatoException("Libro non trovato");
+        }
     }
-}
 
     // Converte un libro Entity nel corrispondente DTO.
     private LibroResponseDTO convertiInDTO(Libro libro) {
