@@ -10,9 +10,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
 
 // Gestisce le richieste HTTP relative ai libri.
 @RestController
@@ -45,7 +48,31 @@ public class LibroController {
     public ResponseEntity<LibroResponseDTO> creaLibro(
             @RequestBody LibroRequestDTO libroRequestDTO) {
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(libroService.creaLibro(libroRequestDTO));
+        return new ResponseEntity<>(
+                libroService.creaLibro(libroRequestDTO),
+                HttpStatus.CREATED
+        );
+    }
+
+    // Gestisce la richiesta PUT per modificare un libro.
+    @PutMapping("/{id}")
+    public ResponseEntity<LibroResponseDTO> aggiornaLibro(
+            @PathVariable Integer id,
+            @RequestBody LibroRequestDTO libroRequestDTO) {
+
+        return new ResponseEntity<>(
+                libroService.aggiornaLibro(id, libroRequestDTO),
+                HttpStatus.OK
+        );
+    }
+
+    // Gestisce la richiesta DELETE per eliminare un libro.
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminaLibro(
+            @PathVariable Integer id) {
+
+        libroService.eliminaLibro(id);
+
+        return ResponseEntity.noContent().build();
     }
 }
