@@ -1,6 +1,7 @@
 package it.diego.libreria.dto;
 
 import java.time.LocalDate;
+import java.util.List;
 
 // DTO utilizzato per ricevere i dati di un libro.
 public class LibroRequestDTO {
@@ -8,7 +9,8 @@ public class LibroRequestDTO {
     // Attributi che rappresentano i dati ricevuti dalla richiesta.
     private String titolo;
     private LocalDate dataPubblicazione;
-    private Integer idGenere;
+    private String genere;
+    private List<AutoreRequestDTO> autori;
 
     // Costruttore senza parametri.
     public LibroRequestDTO() {
@@ -30,11 +32,19 @@ public class LibroRequestDTO {
         this.dataPubblicazione = dataPubblicazione;
     }
 
-    public Integer getIdGenere() {
-        return idGenere;
+    public String getGenere() {
+        return genere;
     }
 
-    public void setIdGenere(Integer idGenere) {
-        this.idGenere = idGenere;
+    public void setGenere(String genere) {
+        this.genere = genere;
+    }
+
+    public List<AutoreRequestDTO> getAutori() {
+        return autori;
+    }
+
+    public void setAutori(List<AutoreRequestDTO> autori) {
+        this.autori = autori;
     }
 }

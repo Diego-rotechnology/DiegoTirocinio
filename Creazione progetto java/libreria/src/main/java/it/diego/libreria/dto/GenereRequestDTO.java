@@ -1,10 +1,20 @@
+
 package it.diego.libreria.dto;
 
 public class GenereRequestDTO {
 
+    private Integer id;
     private String nome;
 
     public GenereRequestDTO() {
+    }
+
+    public Integer getId() {
+        return id;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
     }
 
     public String getNome() {
