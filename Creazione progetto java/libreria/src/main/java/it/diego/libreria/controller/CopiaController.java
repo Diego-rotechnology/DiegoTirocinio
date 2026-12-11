@@ -1,8 +1,11 @@
+
 package it.diego.libreria.controller;
 
 import it.diego.libreria.service.CopiaService;
 import it.diego.libreria.dto.CopiaRequestDTO;
 import it.diego.libreria.dto.CopiaResponseDTO;
+
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -48,7 +51,7 @@ public class CopiaController {
     // Crea una nuova copia.
     @PostMapping
     public ResponseEntity<CopiaResponseDTO> creaCopia(
-            @RequestBody CopiaRequestDTO dto) {
+            @Valid @RequestBody CopiaRequestDTO dto) {
 
         return new ResponseEntity<>(
                 copiaService.creaCopia(dto),
@@ -60,7 +63,7 @@ public class CopiaController {
     @PutMapping("/{id}")
     public ResponseEntity<CopiaResponseDTO> aggiornaCopia(
             @PathVariable Integer id,
-            @RequestBody CopiaRequestDTO dto) {
+            @Valid @RequestBody CopiaRequestDTO dto) {
 
         return ResponseEntity.ok(copiaService.aggiornaCopia(id, dto));
     }

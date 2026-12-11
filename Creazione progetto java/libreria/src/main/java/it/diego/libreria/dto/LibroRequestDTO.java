@@ -1,15 +1,29 @@
+
 package it.diego.libreria.dto;
 
 import java.time.LocalDate;
 import java.util.List;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
+
 // DTO utilizzato per ricevere i dati di un libro.
 public class LibroRequestDTO {
 
     // Attributi che rappresentano i dati ricevuti dalla richiesta.
+    @NotBlank(message = "Il titolo è obbligatorio")
     private String titolo;
+
+    @NotNull(message = "La data di pubblicazione è obbligatoria")
+    @PastOrPresent(message = "La data di pubblicazione non può essere futura")
     private LocalDate dataPubblicazione;
+
     private String genere;
+
+    // Attiva la validazione dei campi interni di ogni autore.
+    @Valid
     private List<AutoreRequestDTO> autori;
 
     // Costruttore senza parametri.

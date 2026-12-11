@@ -3,11 +3,21 @@ package it.diego.libreria.dto;
 
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 public class AutoreRequestDTO {
 
     private Integer id;
+
+    @NotBlank(message = "Il nome dell'autore è obbligatorio")
+    @Size(max = 45, message = "Il nome non può superare 45 caratteri")
     private String nome;
+
+    @NotBlank(message = "Il cognome dell'autore è obbligatorio")
+    @Size(max = 45, message = "Il cognome non può superare 45 caratteri")
     private String cognome;
+
     private LocalDate dataDiNascita;
     private String nazionalita;
 

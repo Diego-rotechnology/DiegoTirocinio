@@ -1,3 +1,4 @@
+
 package it.diego.libreria.repository;
 
 import it.diego.libreria.entity.Autore;
@@ -8,6 +9,8 @@ import java.util.Optional;
 
 public interface AutoreRepository extends JpaRepository<Autore, Integer> {
 
-    Optional<Autore> findByNomeAndCognome(String nome, String cognome);
+    Optional<Autore> findByNomeIgnoreCaseAndCognomeIgnoreCase(
+            String nome,
+            String cognome);
 
 }

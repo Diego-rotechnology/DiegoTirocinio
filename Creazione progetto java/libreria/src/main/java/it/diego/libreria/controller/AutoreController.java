@@ -1,8 +1,11 @@
+
 package it.diego.libreria.controller;
 
 import it.diego.libreria.service.AutoreService;
 import it.diego.libreria.dto.AutoreRequestDTO;
 import it.diego.libreria.dto.AutoreResponseDTO;
+
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -49,7 +52,7 @@ public class AutoreController {
     // Gestisce la richiesta POST per creare un nuovo autore.
     @PostMapping
     public ResponseEntity<AutoreResponseDTO> creaAutore(
-            @RequestBody AutoreRequestDTO dto) {
+            @Valid @RequestBody AutoreRequestDTO dto) {
 
         return new ResponseEntity<>(
                 autoreService.creaAutore(dto),
@@ -61,7 +64,7 @@ public class AutoreController {
     @PutMapping("/{id}")
     public ResponseEntity<AutoreResponseDTO> aggiornaAutore(
             @PathVariable Integer id,
-            @RequestBody AutoreRequestDTO dto) {
+            @Valid @RequestBody AutoreRequestDTO dto) {
 
         return ResponseEntity.ok(autoreService.aggiornaAutore(id, dto));
     }

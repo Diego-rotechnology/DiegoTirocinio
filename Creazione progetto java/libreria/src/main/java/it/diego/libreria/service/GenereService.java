@@ -1,11 +1,17 @@
+
 package it.diego.libreria.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import it.diego.libreria.repository.GenereRepository;
+import it.diego.libreria.repository.LibroRepository;
 
 import it.diego.libreria.entity.Genere;
+
 import it.diego.libreria.exception.GenereNonTrovatoException;
+import it.diego.libreria.exception.GenereInUsoException;
+
 import it.diego.libreria.dto.GenereResponseDTO;
 import it.diego.libreria.dto.GenereRequestDTO;
 
@@ -17,24 +23,28 @@ import java.util.Optional;
 @Service
 public class GenereService {
 
-    // Repository necessario per recuperare i dati dei generi.
+    // Repository necessario per recuperare i generi.
     private final GenereRepository genereRepository;
 
-    // Constructor injection: riceve il Repository e inizializza il campo.
-    public GenereService(GenereRepository genereRepository) {
+    // Repository necessario per verificare i libri associati.
+    private final LibroRepository libroRepository;
+
+    // Constructor injection.
+    public GenereService(
+            GenereRepository genereRepository,
+            LibroRepository libroRepository) {
+
         this.genereRepository = genereRepository;
+        this.libroRepository = libroRepository;
     }
 
     // Recupera tutti i generi e li converte in DTO.
     public List<GenereResponseDTO> getAllGeneri() {
 
-        // Recupera tutti i generi dal database.
         List<Genere> generi = genereRepository.findAll();
 
-        // Crea una lista che conterrà i DTO.
         List<GenereResponseDTO> generiDTO = new ArrayList<>();
 
-        // Scorre tutti i generi recuperati.
         for (Genere genere : generi) {
 
             generiDTO.add(new GenereResponseDTO(
@@ -48,40 +58,30 @@ public class GenereService {
     // Recupera un singolo genere tramite il suo ID.
     public GenereResponseDTO getGenereById(Integer id) {
 
-        // Cerca il genere tramite il suo ID.
         Optional<Genere> genere = genereRepository.findById(id);
 
-        // Verifica se il genere è presente.
         if (genere.isPresent()) {
 
-            // Recupera l'oggetto Genere trovato.
             Genere genereTrovato = genere.get();
 
-            // Converte il genere in DTO e lo restituisce.
             return new GenereResponseDTO(
                     genereTrovato.getId(),
                     genereTrovato.getNome());
 
         } else {
-
-            // Segnala che il genere non è stato trovato.
             throw new GenereNonTrovatoException("Genere non trovato");
         }
     }
 
-    // Crea un nuovo genere e lo salva nel database.
+    // Crea un nuovo genere.
     public GenereResponseDTO creaGenere(GenereRequestDTO dto) {
 
-        // Crea una nuova Entity.
         Genere genere = new Genere();
 
-        // Assegna all'Entity il nome ricevuto dal DTO.
         genere.setNome(dto.getNome());
 
-        // Salva il genere nel database.
         Genere genereSalvato = genereRepository.save(genere);
 
-        // Converte l'Entity salvata in ResponseDTO.
         return new GenereResponseDTO(
                 genereSalvato.getId(),
                 genereSalvato.getNome()
@@ -91,52 +91,47 @@ public class GenereService {
     // Modifica un genere già esistente.
     public GenereResponseDTO aggiornaGenere(Integer id, GenereRequestDTO dto) {
 
-        // Cerca il genere tramite il suo ID.
         Optional<Genere> genere = genereRepository.findById(id);
 
-        // Verifica se il genere è presente.
         if (genere.isPresent()) {
 
-            // Recupera l'Entity trovata.
             Genere genereTrovato = genere.get();
 
-            // Modifica il nome del genere.
             genereTrovato.setNome(dto.getNome());
 
-            // Salva il genere aggiornato nel database.
             Genere genereAggiornato = genereRepository.save(genereTrovato);
 
-            // Converte l'Entity aggiornata in ResponseDTO.
             return new GenereResponseDTO(
                     genereAggiornato.getId(),
                     genereAggiornato.getNome()
             );
 
         } else {
-
-            // Segnala che il genere non è stato trovato.
             throw new GenereNonTrovatoException("Genere non trovato");
         }
     }
 
-    // Elimina un genere esistente.
+    // Elimina un genere solo se non è utilizzato da nessun libro.
+    @Transactional
     public void eliminaGenere(Integer id) {
 
-        // Cerca il genere tramite il suo ID.
         Optional<Genere> genere = genereRepository.findById(id);
 
-        // Verifica se il genere è presente.
         if (genere.isPresent()) {
 
-            // Recupera l'Entity trovata.
             Genere genereTrovato = genere.get();
 
-            // Elimina il genere dal database.
+            // Verifica se esistono libri associati al genere.
+            if (libroRepository.existsByGenere_Id(id)) {
+
+                throw new GenereInUsoException(
+                        "Impossibile eliminare il genere: è utilizzato da uno o più libri");
+            }
+
+            // Se non ci sono libri associati, elimina il genere.
             genereRepository.delete(genereTrovato);
 
         } else {
-
-            // Segnala che il genere non è stato trovato.
             throw new GenereNonTrovatoException("Genere non trovato");
         }
     }

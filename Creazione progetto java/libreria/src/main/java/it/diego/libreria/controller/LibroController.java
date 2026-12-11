@@ -1,8 +1,11 @@
+
 package it.diego.libreria.controller;
 
 import it.diego.libreria.service.LibroService;
 import it.diego.libreria.dto.LibroRequestDTO;
 import it.diego.libreria.dto.LibroResponseDTO;
+
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -31,22 +34,24 @@ public class LibroController {
         this.libroService = libroService;
     }
 
-    // Gestisce la richiesta GET per recuperare tutti i libri e restituirli come DTO.
+    // Gestisce la richiesta GET per recuperare tutti i libri.
     @GetMapping
     public ResponseEntity<List<LibroResponseDTO>> getAllLibri() {
         return ResponseEntity.ok(libroService.getAllLibri());
     }
 
-    // Recupera un singolo libro tramite il suo ID e restituisce il relativo DTO.
+    // Recupera un singolo libro tramite il suo ID.
     @GetMapping("/{id}")
-    public ResponseEntity<LibroResponseDTO> getLibroById(@PathVariable Integer id) {
+    public ResponseEntity<LibroResponseDTO> getLibroById(
+            @PathVariable Integer id) {
+
         return ResponseEntity.ok(libroService.getLibroById(id));
     }
 
     // Gestisce la richiesta POST per inserire un nuovo libro.
     @PostMapping
     public ResponseEntity<LibroResponseDTO> creaLibro(
-            @RequestBody LibroRequestDTO libroRequestDTO) {
+            @Valid @RequestBody LibroRequestDTO libroRequestDTO) {
 
         return new ResponseEntity<>(
                 libroService.creaLibro(libroRequestDTO),
@@ -58,7 +63,7 @@ public class LibroController {
     @PutMapping("/{id}")
     public ResponseEntity<LibroResponseDTO> aggiornaLibro(
             @PathVariable Integer id,
-            @RequestBody LibroRequestDTO libroRequestDTO) {
+            @Valid @RequestBody LibroRequestDTO libroRequestDTO) {
 
         return new ResponseEntity<>(
                 libroService.aggiornaLibro(id, libroRequestDTO),

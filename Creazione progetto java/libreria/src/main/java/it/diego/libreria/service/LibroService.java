@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import it.diego.libreria.repository.LibroRepository;
 import it.diego.libreria.repository.GenereRepository;
 import it.diego.libreria.repository.AutoreRepository;
+import it.diego.libreria.repository.CopiaRepository;
 
 import it.diego.libreria.entity.Libro;
 import it.diego.libreria.entity.Genere;
@@ -17,10 +18,12 @@ import it.diego.libreria.entity.Autore;
 import it.diego.libreria.dto.LibroRequestDTO;
 import it.diego.libreria.dto.LibroResponseDTO;
 import it.diego.libreria.dto.AutoreRequestDTO;
+import it.diego.libreria.dto.AutoreResponseDTO;
 
 import it.diego.libreria.exception.LibroNonTrovatoException;
 import it.diego.libreria.exception.GenereNonValidoException;
 import it.diego.libreria.exception.AutoreNonTrovatoException;
+import it.diego.libreria.exception.LibroConCopieException;
 
 import java.util.List;
 import java.util.Optional;
@@ -59,22 +62,26 @@ public class LibroService {
     private final LibroRepository libroRepository;
     private final GenereRepository genereRepository;
     private final AutoreRepository autoreRepository;
+    private final CopiaRepository copiaRepository;
     private final AutoreService autoreService;
 
-    // Constructor injection: riceve i Repository e il Service degli autori.
+    // Constructor injection.
     public LibroService(
             LibroRepository libroRepository,
             GenereRepository genereRepository,
             AutoreRepository autoreRepository,
+            CopiaRepository copiaRepository,
             AutoreService autoreService) {
 
         this.libroRepository = libroRepository;
         this.genereRepository = genereRepository;
         this.autoreRepository = autoreRepository;
+        this.copiaRepository = copiaRepository;
         this.autoreService = autoreService;
     }
 
     // Recupera tutti i libri e li converte in DTO.
+    @Transactional(readOnly = true)
     public List<LibroResponseDTO> getAllLibri() {
 
         List<Libro> libri = libroRepository.findAll();
@@ -88,7 +95,8 @@ public class LibroService {
         return libriDTO;
     }
 
-    // Recupera un singolo libro tramite il suo ID e lo converte in DTO.
+    // Recupera un singolo libro tramite il suo ID.
+    @Transactional(readOnly = true)
     public LibroResponseDTO getLibroById(Integer id) {
 
         Optional<Libro> libro = libroRepository.findById(id);
@@ -115,23 +123,15 @@ public class LibroService {
         // Crea un nuovo oggetto Libro.
         Libro libro = new Libro();
 
-        // Imposta il titolo del libro.
         libro.setTitolo(libroRequestDTO.getTitolo());
-
-        // Imposta la data di pubblicazione.
         libro.setDataPubblicazione(
                 libroRequestDTO.getDataPubblicazione());
-
-        // Associa il genere al libro.
         libro.setGenere(genereTrovato);
-
-        // Associa gli autori al libro.
         libro.setAutori(autoriTrovati);
 
         // Salva il libro e i collegamenti con gli autori.
         Libro libroSalvato = libroRepository.save(libro);
 
-        // Converte il libro salvato in DTO e lo restituisce.
         return convertiInDTO(libroSalvato);
     }
 
@@ -141,10 +141,8 @@ public class LibroService {
             Integer id,
             LibroRequestDTO libroRequestDTO) {
 
-        // Cerca il libro tramite il suo ID.
         Optional<Libro> libro = libroRepository.findById(id);
 
-        // Verifica se il libro è presente nel database.
         if (libro.isPresent()) {
 
             Libro libroTrovato = libro.get();
@@ -157,23 +155,14 @@ public class LibroService {
             Set<Autore> autoriTrovati = recuperaOCreaAutori(
                     libroRequestDTO.getAutori());
 
-            // Aggiorna il titolo.
             libroTrovato.setTitolo(libroRequestDTO.getTitolo());
-
-            // Aggiorna la data di pubblicazione.
             libroTrovato.setDataPubblicazione(
                     libroRequestDTO.getDataPubblicazione());
-
-            // Aggiorna il genere.
             libroTrovato.setGenere(genereTrovato);
-
-            // Aggiorna la lista degli autori.
             libroTrovato.setAutori(autoriTrovati);
 
-            // Salva il libro aggiornato.
             Libro libroAggiornato = libroRepository.save(libroTrovato);
 
-            // Converte il libro aggiornato in DTO e lo restituisce.
             return convertiInDTO(libroAggiornato);
 
         } else {
@@ -181,7 +170,8 @@ public class LibroService {
         }
     }
 
-    // Elimina un libro tramite il suo ID.
+    // Elimina un libro solo se non possiede copie associate.
+    @Transactional
     public void eliminaLibro(Integer id) {
 
         Optional<Libro> libro = libroRepository.findById(id);
@@ -190,6 +180,14 @@ public class LibroService {
 
             Libro libroTrovato = libro.get();
 
+            // Verifica se esistono copie associate al libro.
+            if (copiaRepository.existsByLibro_Id(id)) {
+
+                throw new LibroConCopieException(
+                        "Impossibile eliminare il libro: sono presenti copie associate");
+            }
+
+            // Se non ci sono copie associate, elimina il libro.
             libroRepository.delete(libroTrovato);
 
         } else {
@@ -204,18 +202,14 @@ public class LibroService {
             throw new GenereNonValidoException("Genere non valido");
         }
 
-        // Normalizza il nome per effettuare il controllo nella HashMap.
         String chiave = nomeGenere.trim().toLowerCase(Locale.ROOT);
 
-        // Recupera il nome canonico del genere ammesso.
         String nomeCanonico = GENERI_AMMESSI.get(chiave);
 
-        // Rifiuta il genere se non è presente nella HashMap.
         if (nomeCanonico == null) {
             throw new GenereNonValidoException("Genere non valido");
         }
 
-        // Cerca il genere nel database.
         Optional<Genere> genere = genereRepository.findByNome(nomeCanonico);
 
         if (genere.isPresent()) {
@@ -235,7 +229,6 @@ public class LibroService {
 
         Set<Autore> autori = new HashSet<>();
 
-        // Se non viene inviata una lista, restituisce una lista vuota.
         if (autoriDTO == null) {
             return autori;
         }
@@ -279,27 +272,44 @@ public class LibroService {
                     "Nome e cognome dell'autore sono obbligatori");
         }
 
-        // Cerca un autore già presente con lo stesso nome e cognome.
+        // Cerca un autore ignorando maiuscole e minuscole.
         Optional<Autore> autoreEsistente =
-                autoreRepository.findByNomeAndCognome(
-                        autoreDTO.getNome(),
-                        autoreDTO.getCognome());
+                autoreRepository.findByNomeIgnoreCaseAndCognomeIgnoreCase(
+                        autoreDTO.getNome().trim(),
+                        autoreDTO.getCognome().trim());
 
         if (autoreEsistente.isPresent()) {
             return autoreEsistente.get();
         }
 
-        // Se non esiste, richiama il metodo del servizio Autore.
+        // Se non esiste, richiama il servizio Autore.
         return autoreService.creaAutoreEntity(autoreDTO);
     }
 
     // Converte un libro Entity nel corrispondente DTO.
     private LibroResponseDTO convertiInDTO(Libro libro) {
 
+        // Crea una lista per contenere gli autori convertiti in DTO.
+        List<AutoreResponseDTO> autoriDTO = new ArrayList<>();
+
+        // Recupera gli autori associati al libro.
+        for (Autore autore : libro.getAutori()) {
+
+            // Converte ogni autore Entity in AutoreResponseDTO.
+            autoriDTO.add(new AutoreResponseDTO(
+                    autore.getId(),
+                    autore.getNome(),
+                    autore.getCognome(),
+                    autore.getDataDiNascita(),
+                    autore.getNazionalita()));
+        }
+
+        // Restituisce il libro con il genere e la lista degli autori.
         return new LibroResponseDTO(
                 libro.getId(),
                 libro.getTitolo(),
                 libro.getDataPubblicazione(),
-                libro.getGenere().getNome());
+                libro.getGenere().getNome(),
+                autoriDTO);
     }
 }

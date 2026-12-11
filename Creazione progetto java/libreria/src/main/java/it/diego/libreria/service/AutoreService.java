@@ -1,12 +1,19 @@
+
 package it.diego.libreria.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import it.diego.libreria.repository.AutoreRepository;
+import it.diego.libreria.repository.LibroRepository;
+
 import it.diego.libreria.entity.Autore;
+
 import it.diego.libreria.dto.AutoreRequestDTO;
 import it.diego.libreria.dto.AutoreResponseDTO;
+
 import it.diego.libreria.exception.AutoreNonTrovatoException;
+import it.diego.libreria.exception.AutoreInUsoException;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -19,9 +26,16 @@ public class AutoreService {
     // Repository necessario per accedere ai dati degli autori.
     private final AutoreRepository autoreRepository;
 
-    // Constructor injection: riceve il Repository e inizializza il campo.
-    public AutoreService(AutoreRepository autoreRepository) {
+    // Repository necessario per verificare i libri associati.
+    private final LibroRepository libroRepository;
+
+    // Constructor injection: riceve i Repository e inizializza i campi.
+    public AutoreService(
+            AutoreRepository autoreRepository,
+            LibroRepository libroRepository) {
+
         this.autoreRepository = autoreRepository;
+        this.libroRepository = libroRepository;
     }
 
     // Recupera tutti gli autori e li converte in DTO.
@@ -127,7 +141,8 @@ public class AutoreService {
         }
     }
 
-    // Elimina un autore tramite il suo ID.
+    // Elimina un autore solo se non è associato a nessun libro.
+    @Transactional
     public void eliminaAutore(Integer id) {
 
         // Cerca l'autore tramite il suo ID.
@@ -139,7 +154,14 @@ public class AutoreService {
             // Recupera l'Entity trovata.
             Autore autoreTrovato = autore.get();
 
-            // Elimina l'autore dal database.
+            // Verifica se esistono libri associati all'autore.
+            if (libroRepository.existsByAutori_Id(id)) {
+
+                throw new AutoreInUsoException(
+                        "Impossibile eliminare l'autore: è associato a uno o più libri");
+            }
+
+            // Se non ci sono libri associati, elimina l'autore.
             autoreRepository.delete(autoreTrovato);
 
         } else {
